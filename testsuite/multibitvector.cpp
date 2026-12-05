@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdlib>
 #include <iostream>
+#include <utility>
 #include <vector>
 #include "utilities/multibitvector.hpp"
 
@@ -82,6 +83,19 @@ int main(int argc, char* argv[])
     if (bv4.count() != static_cast<size_t>(golden.count()))
     {
       std::cerr << argv[0] << ": count() mismatch against std::bitset!\n";
+      return EXIT_FAILURE;
+    }
+
+    Multibitvector<false> bv4_copy(bv4);
+    Multibitvector<false> bv6(std::move(bv4_copy));
+    if (bv6.size() != n_bits or bv6 != bv4)
+    {
+      std::cerr << argv[0] << ": move constructor did not take over bits\n";
+      return EXIT_FAILURE;
+    }
+    if (bv4_copy.size() != 0 or bv4_copy.count() != 0)
+    {
+      std::cerr << argv[0] << ": moved-from bitvector is not empty\n";
       return EXIT_FAILURE;
     }
 

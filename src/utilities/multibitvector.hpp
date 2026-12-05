@@ -9,8 +9,9 @@ class Multibitvector
 {
   static constexpr const size_t bitvector_mask = size_t(63);
   static constexpr const int bitvector_log = 6;
-  const size_t num_bits,
-               num_bitvectors;
+  /* not const, so that a moved-from object can be left empty */
+  size_t num_bits,
+         num_bitvectors;
   size_t set_bits;
   Bitvector<> *multibitvector;
   public:
@@ -31,6 +32,22 @@ class Multibitvector
       multibitvector[idx] = m.multibitvector[idx];
     }
   }
+  /* Move constructor: takes over the bits of m without copying them and
+     leaves m as an empty bit vector of size 0 */
+  Multibitvector(Multibitvector&& m) noexcept
+    : num_bits(m.num_bits)
+    , num_bitvectors(m.num_bitvectors)
+    , set_bits(m.set_bits)
+    , multibitvector(m.multibitvector)
+  {
+    m.num_bits = 0;
+    m.num_bitvectors = 0;
+    m.set_bits = 0;
+    m.multibitvector = nullptr;
+  }
+  /* assignments would require to free the old bits; not needed so far */
+  Multibitvector &operator=(const Multibitvector &) = delete;
+  Multibitvector &operator=(Multibitvector &&) = delete;
   ~Multibitvector(void)
   {
     delete[] multibitvector;
