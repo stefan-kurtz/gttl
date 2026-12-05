@@ -39,7 +39,20 @@ ifeq ($(OS),Windows_NT)
 	endif
 	VCPKG_ROOT_NORM = $(subst \,/,$(VCPKG_ROOT))
 	CPPFLAGS += -I $(VCPKG_ROOT_NORM)/installed/x64-windows/include
-	LDLIBS += $(VCPKG_ROOT_NORM)/installed/x64-windows/lib/z.lib
+	# the name of the zlib library (z.lib or zlib.lib) changed with
+	# updates of the vcpkg port of zlib, so use the first of these names
+	# which exists. The conditional is indented by spaces, as make takes
+	# a tab-indented $(error ...) for a recipe line.
+	VCPKG_LIB_DIR = $(VCPKG_ROOT_NORM)/installed/x64-windows/lib
+	ZLIB_LIB = $(firstword $(wildcard $(VCPKG_LIB_DIR)/z.lib \
+	                                  $(VCPKG_LIB_DIR)/zlib.lib))
+  ifeq ($(ZLIB_LIB),)
+    ifneq ($(without_zlib),yes)
+      $(error neither z.lib nor zlib.lib in $(VCPKG_LIB_DIR), which \
+              contains: $(notdir $(wildcard $(VCPKG_LIB_DIR)/*.lib)))
+    endif
+  endif
+	LDLIBS += $(ZLIB_LIB)
 else
   ifeq ($(SYSTEM),Darwin)
     LDLIBS+=-lm -lz -lpthread
