@@ -48,9 +48,17 @@ class ThreadPoolUnknownTasks
     }
   }
 
+  /* stop and the queue are changed while holding queue_lock, under which
+     the workers check their wait condition. Otherwise a notification
+     could happen after a worker has checked the condition, but before
+     it blocks, so that it would be missed; for the destructor, this
+     would let join wait forever. */
   ~ThreadPoolUnknownTasks(void)
   {
-    stop.store(true, std::memory_order_relaxed);
+    {
+      const std::lock_guard<std::mutex> lock(queue_lock);
+      stop.store(true, std::memory_order_relaxed);
+    }
     tasks_changed.notify_all();
     for (auto& t : threads)
     {
@@ -60,7 +68,10 @@ class ThreadPoolUnknownTasks
 
   void enqueue(const FunctionType &task)
   {
-    tsq.enqueue(task);
+    {
+      const std::lock_guard<std::mutex> lock(queue_lock);
+      tsq.enqueue(task);
+    }
     tasks_changed.notify_one();
   }
 
